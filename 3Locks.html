@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The Three Locks — Mind Game</title>
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --panel: #121829;
+    --ink: #d9e1ff;
+    --muted: #93a1c8;
+    --accent: #6ab3ff;
+    --ok: #7dffa6;
+    --warn: #ffd166;
+    --bad: #ff7a7a;
+    --shadow: 0 20px 60px rgba(0,0,0,.45);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box }
+  html, body { height: 100% }
+  body {
+    margin: 0;
+    font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, Noto Sans, "Apple Color Emoji", "Segoe UI Emoji";
+    color: var(--ink);
+    background:
+      radial-gradient(1200px 600px at 20% -20%, #1a2240 0%, transparent 70%),
+      radial-gradient(1000px 600px at 120% 120%, #172a4d 0%, transparent 70%),
+      var(--bg);
+  }
+  .wrap {
+    max-width: 980px;
+    margin: clamp(16px, 3.2vw, 40px) auto;
+    padding: 16px;
+  }
+  header {
+    display: grid;
+    gap: 8px;
+    text-align: center;
+    margin-bottom: 18px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: clamp(28px, 5vw, 44px);
+    letter-spacing: .5px;
+  }
+  header p { color: var(--muted); margin: 0 }
+  .grid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.00));
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .card h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    letter-spacing: .4px;
+  }
+  .hint {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 10px;
+    display: grid;
+    gap: 6px;
+  }
+  button, input[type="text"], input[type="number"] {
+    background: #0f1629;
+    color: var(--ink);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font: inherit;
+    transition: transform .06s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease;
+  }
+  button:hover { transform: translateY(-1px) }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center }
+  .status {
+    position: absolute;
+    right: 12px; top: 12px;
+    padding: 4px 8px; border-radius: 999px; font-size: 12px;
+    border: 1px solid rgba(255,255,255,.12);
+    color: #0a1b14; background: #0a1b14;
+  }
+  .lock[data-state="open"] .status { background: #0b2; border-color: #215; color: #dfffe9 }
+  .lock[data-state="shut"] .status { background: #321; color: #ffd9d9 }
+  .pill { font-weight: 600; letter-spacing: .3px }
+  .poem {
+    font-family: ui-serif, system-ui, "Times New Roman", Georgia, serif;
+    color: #e7ecff;
+    background: #0b1121;
+    border: 1px dashed rgba(255,255,255,.14);
+    border-radius: 12px;
+    padding: 12px;
+    line-height: 1.35;
+    margin: 8px 0 12px;
+    position: relative;
+  }
+  .poem:before{
+    content:"";
+    position:absolute; right:10px; bottom:8px; font-size:11px; color:var(--muted);
+    opacity:.85
+  }
+  .cipher {
+    background: #0b1121;
+    border: 1px dashed rgba(255,255,255,.14);
+    border-radius: 12px;
+    padding: 12px;
+    margin: 8px 0 12px;
+  }
+  .cipher code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace }
+  .range-row { display:grid; gap:8px }
+  input[type="range"] { width: 100% }
+  .vault {
+    margin-top: 18px;
+    padding: 18px;
+    border-radius: var(--radius);
+    border: 1px dashed rgba(255,255,255,.18);
+    background: #0f172a;
+  }
+  .vault h3 { margin: 0 0 10px }
+  .done {
+    padding: 14px 16px;
+    background: #0f2b19;
+    border: 1px solid #1f5c35;
+    color: #c9ffde;
+    border-radius: 14px;
+    display: none;
+  }
+  .confetti {
+    pointer-events:none; position: fixed; inset: 0; overflow: hidden; z-index: 2;
+  }
+  /* tiny confetti bits */
+  .bit { position:absolute; width:6px; height:12px; background: white; opacity:.9; border-radius:2px }
+  .muted { color: var(--muted) }
+  .hint button { justify-self: start }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🧠 The Three Locks</h1>
+    <p>Solve the three challenges. Then enter the <span class="muted">Master Key</span> as <code>WORD-NUMBER-WORD</code> to open the vault.</p>
+  </header>
+
+  <section class="grid" id="locks">
+    <!-- Lock 1 -->
+    <article class="card lock" id="lock1" data-state="shut">
+      <div class="status pill">Locked</div>
+      <h2>Lock I — Acrostic</h2>
+      <p class="muted">There’s a single English word hidden below.</p>
+      <div class="poem">
+        <div><strong>B</strong>eneath the noise, a pattern hides.</div>
+        <div><strong>R</strong>eason will trace the subtle tides.</div>
+        <div><strong>A</strong>cross small clues, a shape appears.</div>
+        <div><strong>I</strong>n quiet order, vanish fears.</div>
+        <div><strong>N</strong>otice beginnings; the key is near.</div>
+      </div>
+      <div class="row">
+        <input id="w1" type="text" placeholder="Word from the acrostic" autocomplete="off" />
+        <button data-check="1">Unlock</button>
+      </div>
+      <div class="hint">
+        <button data-hint="1">Hint</button>
+        <small class="hint-text" id="h1"></small>
+      </div>
+    </article>
+
+    <!-- Lock 2 -->
+    <article class="card lock" id="lock2" data-state="shut">
+      <div class="status pill">Locked</div>
+      <h2>Lock II — Remainders</h2>
+      <p class="muted">
+        Find the smallest positive integer <em>n</em> such that:
+      </p>
+      <ul class="muted" style="margin-top:0">
+        <li>n ≡ 2 (mod 3)</li>
+        <li>n ≡ 3 (mod 4)</li>
+        <li>n ≡ 4 (mod 5)</li>
+      </ul>
+      <div class="row">
+        <input id="w2" type="number" placeholder="Enter n" />
+        <button data-check="2">Unlock</button>
+      </div>
+      <div class="hint">
+        <button data-hint="2">Hint</button>
+        <small class="hint-text" id="h2"></small>
+      </div>
+    </article>
+
+    <!-- Lock 3 -->
+    <article class="card lock" id="lock3" data-state="shut">
+      <div class="status pill">Locked</div>
+      <h2>Lock III — Rotation</h2>
+      <div class="cipher">
+        <div class="muted" style="margin-bottom:6px">Rotate the key to read the message:</div>
+        <code id="cipher">Gur nafjre vf VAFVTUG.</code>
+      </div>
+      <div class="range-row">
+        <label for="rot" class="muted">Rotation: <span id="rotv">0</span></label>
+        <input id="rot" type="range" min="0" max="25" value="0" />
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input id="w3" type="text" placeholder="Decoded word" autocomplete="off" />
+        <button data-check="3">Unlock</button>
+      </div>
+      <div class="hint">
+        <button data-hint="3">Hint</button>
+        <small class="hint-text" id="h3"></small>
+      </div>
+    </article>
+  </section>
+
+  <section class="vault card">
+    <h3>Vault — Master Key</h3>
+    <p class="muted">Format: <code>WORD-NUMBER-WORD</code>. Example: <code>APPLE-42-ORANGE</code></p>
+    <div class="row">
+      <input id="master" type="text" placeholder="Type the Master Key…" autocomplete="off" />
+      <button id="openVault">Open Vault</button>
+    </div>
+    <p class="done" id="victory">✔ Vault opened. Nicely done! Intelligence is curiosity in action.</p>
+  </section>
+</div>
+
+<!-- tiny confetti container -->
+<div class="confetti" id="confetti"></div>
+
+<script>
+  // ===== Logic for Lock I (Acrostic) =====
+  const answers = {
+    lock1: "BRAIN",
+    lock2: 59,
+    lock3: "INSIGHT",
+  };
+
+  function setState(lockEl, open) {
+    lockEl.dataset.state = open ? "open" : "shut";
+    lockEl.querySelector(".status").textContent = open ? "Unlocked" : "Locked";
+  }
+
+  function normalizeWord(s){ return (s || "").trim().toUpperCase(); }
+
+  document.querySelector('[data-check="1"]').addEventListener("click", () => {
+    const val = normalizeWord(document.getElementById("w1").value);
+    const lock = document.getElementById("lock1");
+    setState(lock, val === answers.lock1);
+  });
+
+  // ===== Logic for Lock II (Remainders) =====
+  document.querySelector('[data-check="2"]').addEventListener("click", () => {
+    const val = Number(document.getElementById("w2").value);
+    const lock = document.getElementById("lock2");
+    setState(lock, val === answers.lock2);
+  });
+
+  // ===== Logic for Lock III (Caesar Rotation) =====
+  const cipherEl = document.getElementById("cipher");
+  const rotSlider = document.getElementById("rot");
+  const rotVal = document.getElementById("rotv");
+  const original = cipherEl.textContent;
+
+  const rot = (text, n) =>
+    text.replace(/[A-Za-z]/g, ch => {
+      const base = ch <= "Z" ? 65 : 97;
+      const code = ch.charCodeAt(0) - base;
+      return String.fromCharCode(((code + n) % 26 + 26) % 26 + base);
+    });
+
+  function updateCipher() {
+    const n = parseInt(rotSlider.value, 10) || 0;
+    rotVal.textContent = n;
+    cipherEl.textContent = rot(original, n);
+  }
+  rotSlider.addEventListener("input", updateCipher);
+  updateCipher();
+
+  document.querySelector('[data-check="3"]').addEventListener("click", () => {
+    const val = normalizeWord(document.getElementById("w3").value);
+    const lock = document.getElementById("lock3");
+    setState(lock, val === answers.lock3);
+  });
+
+  // ===== Hints (progressive) =====
+  const hints = {
+    1: [
+      "Look at the very first character of each line.",
+      "Read those first letters downward.",
+      "They spell a 5-letter noun related to thinking.",
+    ],
+    2: [
+      "Each condition says n is one less than a multiple of 3, 4, and 5.",
+      "So n + 1 is divisible by 3, 4, and 5.",
+      "LCM(3,4,5) = 60 → n + 1 = 60 → n = 59.",
+    ],
+    3: [
+      "This is a Caesar shift cipher.",
+      "Try rotation 13 (ROT13).",
+      "Decode the sentence, then take the final word.",
+    ],
+  };
+
+  document.querySelectorAll('[data-hint]').forEach(btn => {
+    btn._step = 0;
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-hint");
+      const out = document.getElementById("h"+id);
+      out.textContent = hints[id][Math.min(btn._step, hints[id].length - 1)];
+      btn._step++;
+      if (btn._step >= hints[id].length) btn.disabled = true;
+    });
+  });
+
+  // ===== Vault logic =====
+  document.getElementById("openVault").addEventListener("click", () => {
+    const l1 = document.getElementById("lock1").dataset.state === "open";
+    const l2 = document.getElementById("lock2").dataset.state === "open";
+    const l3 = document.getElementById("lock3").dataset.state === "open";
+
+    const ms = normalizeWord(document.getElementById("master").value);
+    const expected = `${answers.lock1}-${answers.lock2}-${answers.lock3}`;
+    const ok = l1 && l2 && l3 && ms === expected;
+
+    const msg = document.getElementById("victory");
+    if (ok) {
+      msg.style.display = "block";
+      celebrate();
+    } else {
+      msg.style.display = "none";
+      // quick feedback shake
+      const vault = document.querySelector(".vault");
+      vault.style.transform = "translateX(0)";
+      vault.animate([
+        { transform: "translateX(0)" },
+        { transform: "translateX(-7px)" },
+        { transform: "translateX(7px)" },
+        { transform: "translateX(0)" },
+      ], { duration: 260 });
+    }
+  });
+
+  // ===== Tiny confetti without libraries =====
+  function celebrate() {
+    const box = document.getElementById("confetti");
+    box.innerHTML = "";
+    const bits = 120;
+    for (let i = 0; i < bits; i++) {
+      const b = document.createElement("div");
+      b.className = "bit";
+      const size = 6 + Math.random()*6;
+      b.style.width = size + "px";
+      b.style.height = (size*1.6) + "px";
+      b.style.left = (Math.random()*100) + "vw";
+      b.style.top = "-20px";
+      b.style.background = `hsl(${Math.random()*360}, 90%, 60%)`;
+      b.style.transform = `rotate(${Math.random()*360}deg)`;
+      box.appendChild(b);
+
+      const fall = b.animate([
+        { transform: `translateY(0) rotate(0deg)` },
+        { transform: `translateY(${120 + Math.random()*120}vh) rotate(${360 + Math.random()*360}deg)` }
+      ], { duration: 2400 + Math.random()*1600, easing: "cubic-bezier(.2,.6,.2,1)" });
+      fall.onfinish = () => b.remove();
+    }
+  }
+</script>
+</body>
+</html>
